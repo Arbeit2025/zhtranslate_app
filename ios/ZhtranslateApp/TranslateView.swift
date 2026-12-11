@@ -9,6 +9,7 @@ struct TranslateView: View {
     @AppStorage("styleCode") private var styleCode = "formal"
     @State private var glossaryText = ""
     @AppStorage("backtranslationEnabled") private var backtranslationEnabled = true
+    @State private var settingsExpanded = false
 
     @State private var isLoading = false
     @State private var result: TranslateResponse?
@@ -50,38 +51,38 @@ struct TranslateView: View {
             }
         } header: {
             Text("原文")
-        } footer: {
-            Text("翻訳したい文章を入力してください。")
         }
     }
 
     private var settingsSection: some View {
         Section {
-            Picker("入力言語", selection: $sourceCode) {
-                ForEach(TranslationOptions.sources) { option in
-                    Text(option.label).tag(option.code)
+            DisclosureGroup(isExpanded: $settingsExpanded) {
+                Picker("入力言語", selection: $sourceCode) {
+                    ForEach(TranslationOptions.sources) { option in
+                        Text(option.label).tag(option.code)
+                    }
                 }
-            }
-            Picker("出力形式", selection: $targetCode) {
-                ForEach(TranslationOptions.targets) { option in
-                    Text(option.label).tag(option.code)
+                Picker("出力形式", selection: $targetCode) {
+                    ForEach(TranslationOptions.targets) { option in
+                        Text(option.label).tag(option.code)
+                    }
                 }
-            }
-            Picker("文体", selection: $styleCode) {
-                ForEach(TranslationOptions.styles) { option in
-                    Text(option.label).tag(option.code)
+                Picker("文体", selection: $styleCode) {
+                    ForEach(TranslationOptions.styles) { option in
+                        Text(option.label).tag(option.code)
+                    }
                 }
+                Toggle("逆翻訳で確認する", isOn: $backtranslationEnabled)
+                DisclosureGroup("用語集（任意）") {
+                    TextEditor(text: $glossaryText)
+                        .frame(minHeight: 80)
+                    Text("「原語=訳語」の形式で、1行に1件ずつ入力します。")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            } label: {
+                Text("設定")
             }
-            Toggle("逆翻訳で確認する", isOn: $backtranslationEnabled)
-            DisclosureGroup("用語集（任意）") {
-                TextEditor(text: $glossaryText)
-                    .frame(minHeight: 80)
-                Text("「原語=訳語」の形式で、1行に1件ずつ入力します。")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        } header: {
-            Text("設定")
         }
     }
 
@@ -144,19 +145,6 @@ struct TranslateView: View {
                 }
             } header: {
                 Text("訳文")
-            } footer: {
-                Text(metaSummary(for: result))
-            }
-
-            if !result.documentChecks.isEmpty {
-                Section {
-                    ForEach(result.documentChecks) { check in
-                        Label(check.message, systemImage: "info.circle")
-                            .font(.callout)
-                    }
-                } header: {
-                    Text("チェック")
-                }
             }
 
             if !result.combinedBacktranslation.isEmpty {
@@ -196,24 +184,6 @@ struct TranslateView: View {
 
     private var trimmedInput: String {
         inputText.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    private func metaSummary(for result: TranslateResponse) -> String {
-        var source = result.sourceLanguage.label
-        if result.sourceLanguage.auto {
-            source += "（自動判定）"
-        }
-        let style = TranslationOptions.label(for: result.style, in: TranslationOptions.styles)
-        return "入力言語：\(source)／出力：\(result.targetLanguage.label)／文体：\(style)／状態：\(statusLabel(result.status))"
-    }
-
-    private func statusLabel(_ status: String) -> String {
-        switch status {
-        case "READY": return "完了"
-        case "REVIEW": return "要確認"
-        case "HOLD": return "保留"
-        default: return status
-        }
     }
 
     private func runTranslation() async {
