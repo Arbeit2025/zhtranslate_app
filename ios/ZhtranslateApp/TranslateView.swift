@@ -11,6 +11,9 @@ struct TranslateView: View {
     @AppStorage("backtranslationEnabled") private var backtranslationEnabled = true
     @State private var settingsExpanded = false
 
+    @FocusState private var inputFocused: Bool
+    @FocusState private var glossaryFocused: Bool
+
     @State private var isLoading = false
     @State private var result: TranslateResponse?
     @State private var errorMessage: String?
@@ -34,6 +37,16 @@ struct TranslateView: View {
                 }
             }
             .navigationTitle("中国語翻訳")
+            .scrollDismissesKeyboard(.interactively)
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("閉じる") {
+                        inputFocused = false
+                        glossaryFocused = false
+                    }
+                }
+            }
         }
     }
 
@@ -43,6 +56,7 @@ struct TranslateView: View {
         Section {
             TextEditor(text: $inputText)
                 .frame(minHeight: 140)
+                .focused($inputFocused)
             HStack {
                 Spacer()
                 Text("\(inputText.count) / \(maxCharacters)字")
@@ -76,6 +90,7 @@ struct TranslateView: View {
                 DisclosureGroup("用語集（任意）") {
                     TextEditor(text: $glossaryText)
                         .frame(minHeight: 80)
+                        .focused($glossaryFocused)
                     Text("「原語=訳語」の形式で、1行に1件ずつ入力します。")
                         .font(.caption)
                         .foregroundStyle(.secondary)
