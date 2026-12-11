@@ -119,12 +119,6 @@ struct TranslateView: View {
                 }
             }
             .disabled(isLoading || trimmedInput.isEmpty || inputText.count > maxCharacters)
-
-            if isLoading {
-                Text("サーバーが起動中の場合は、開始まで時間がかかることがあります。")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
         }
     }
 
