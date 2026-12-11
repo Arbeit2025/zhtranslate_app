@@ -123,6 +123,7 @@
 				en,
 				Base,
 				ja,
+				zh-Hans,
 			);
 			mainGroup = A40000000000000000000001;
 			productRefGroup = A40000000000000000000003 /* Products */;
