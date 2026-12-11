@@ -76,8 +76,6 @@ struct HistoryDetailView: View {
                     .textSelection(.enabled)
             } header: {
                 Text("原文")
-            } footer: {
-                Text("入力言語：\(entry.sourceSummary)")
             }
 
             Section {
@@ -91,8 +89,6 @@ struct HistoryDetailView: View {
                 }
             } header: {
                 Text("訳文")
-            } footer: {
-                Text("出力：\(entry.targetLabel)／文体：\(entry.styleLabel)")
             }
 
             if !entry.backtranslation.isEmpty {
@@ -101,17 +97,6 @@ struct HistoryDetailView: View {
                         .textSelection(.enabled)
                 } header: {
                     Text("逆翻訳")
-                }
-            }
-
-            if !entry.checkMessages.isEmpty {
-                Section {
-                    ForEach(entry.checkMessages, id: \.self) { message in
-                        Label(message, systemImage: "info.circle")
-                            .font(.callout)
-                    }
-                } header: {
-                    Text("チェック")
                 }
             }
 
