@@ -1,0 +1,114 @@
+name: iOS App Store upload (submission)
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: A new unused iOS build number for version 1.0 (1–9999)
+        required: true
+        type: string
+      confirm_submission_upload:
+        description: Upload this build to Apple as a submission-capable App Store build
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zhtranslate-appstore-submission
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    if: github.repository == 'Arbeit2025/zhtranslate_app' && github.ref == 'refs/heads/main' && inputs.confirm_submission_upload == true
+    runs-on: xcode-27
+    environment: testflight
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Archive the registered iOS app without local signing
+        shell: bash
+        env:
+          BUILD_NUMBER: ${{ inputs.build_number }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$BUILD_NUMBER" =~ ^[1-9][0-9]{0,3}$ ]]; then
+            echo "::error::Use a new build number from 1 through 9999."
+            exit 1
+          fi
+          xcodebuild -version
+          sdk="$(xcrun --sdk iphoneos --show-sdk-version)"
+          echo "iOS SDK: $sdk"
+          if [[ ! "$sdk" =~ ^[0-9]+([.][0-9]+)*$ || "${sdk%%.*}" -lt 27 ]]; then
+            echo "::error::The iOS 27 SDK or newer is required."
+            exit 1
+          fi
+          xcodebuild archive \
+            -project ios/ZhtranslateApp.xcodeproj \
+            -scheme ZhtranslateApp \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/ZhtranslateApp.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
+
+          app="$RUNNER_TEMP/ZhtranslateApp.xcarchive/Products/Applications/ZhtranslateApp.app"
+          test -x "$app/ZhtranslateApp"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")" = 'com.arbeit.zhtranslate'
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist")" = '1.0'
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Info.plist")" = "$BUILD_NUMBER"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :NSPrivacyAccessedAPITypes:0:NSPrivacyAccessedAPIType' "$app/PrivacyInfo.xcprivacy")" = 'NSPrivacyAccessedAPICategoryUserDefaults'
+          test "$(/usr/libexec/PlistBuddy -c 'Print :NSPrivacyAccessedAPITypes:0:NSPrivacyAccessedAPITypeReasons:0' "$app/PrivacyInfo.xcprivacy")" = 'CA92.1'
+          test -s "$app/Assets.car"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIcons:CFBundlePrimaryIcon' "$app/Info.plist" >/dev/null
+
+      - name: Cloud-sign and upload for App Store submission
+        shell: bash
+        env:
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          APPSTORE_API_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          APPSTORE_API_ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+          APPSTORE_API_KEY_P8: ${{ secrets.APPSTORE_API_KEY_P8 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          if [[ ! "$APPLE_TEAM_ID" =~ ^[A-Z0-9]{10}$ || ! "$APPSTORE_API_KEY_ID" =~ ^[A-Z0-9]{10}$ || ! "$APPSTORE_API_ISSUER_ID" =~ ^[[:xdigit:]]{8}-[[:xdigit:]]{4}-[[:xdigit:]]{4}-[[:xdigit:]]{4}-[[:xdigit:]]{12}$ || -z "$APPSTORE_API_KEY_P8" ]]; then
+            echo "::error::Configure the testflight environment's APPLE_TEAM_ID variable and three App Store Connect API key secrets."
+            exit 1
+          fi
+
+          work_dir="$(mktemp -d "$RUNNER_TEMP/zhtranslate-upload.XXXXXX")"
+          trap 'rm -rf -- "$work_dir"' EXIT
+          key="$work_dir/AuthKey_${APPSTORE_API_KEY_ID}.p8"
+          printf '%s\n' "$APPSTORE_API_KEY_P8" > "$key"
+          unset APPSTORE_API_KEY_P8
+
+          cat > "$work_dir/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>$APPLE_TEAM_ID</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict>
+          </plist>
+          PLIST
+          plutil -lint "$work_dir/ExportOptions.plist"
+
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/ZhtranslateApp.xcarchive" \
+            -exportPath "$work_dir/export" \
+            -exportOptionsPlist "$work_dir/ExportOptions.plist" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$key" \
+            -authenticationKeyID "$APPSTORE_API_KEY_ID" \
+            -authenticationKeyIssuerID "$APPSTORE_API_ISSUER_ID"
