@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       build_number:
-        description: A new unused iOS build number for version 1.0 (1–9999)
+        description: A new unused iOS build number for version 1.1 (1–9999)
         required: true
         type: string
       confirm_submission_upload:
@@ -60,7 +60,7 @@ jobs:
           app="$RUNNER_TEMP/ZhtranslateApp.xcarchive/Products/Applications/ZhtranslateApp.app"
           test -x "$app/ZhtranslateApp"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")" = 'com.arbeit.zhtranslate'
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist")" = '1.0'
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist")" = '1.1'
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Info.plist")" = "$BUILD_NUMBER"
           test "$(/usr/libexec/PlistBuddy -c 'Print :NSPrivacyAccessedAPITypes:0:NSPrivacyAccessedAPIType' "$app/PrivacyInfo.xcprivacy")" = 'NSPrivacyAccessedAPICategoryUserDefaults'
           test "$(/usr/libexec/PlistBuddy -c 'Print :NSPrivacyAccessedAPITypes:0:NSPrivacyAccessedAPITypeReasons:0' "$app/PrivacyInfo.xcprivacy")" = 'CA92.1'
