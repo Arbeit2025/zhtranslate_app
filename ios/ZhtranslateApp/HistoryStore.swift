@@ -23,6 +23,12 @@ final class HistoryStore: ObservableObject {
         save()
     }
 
+    func toggleFavorite(_ entry: HistoryEntry) {
+        guard let index = entries.firstIndex(where: { $0.id == entry.id }) else { return }
+        entries[index].isFavorite.toggle()
+        save()
+    }
+
     func removeAll() {
         entries.removeAll()
         save()

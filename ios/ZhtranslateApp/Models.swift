@@ -132,11 +132,13 @@ struct HistoryEntry: Codable, Identifiable {
     let sourceText: String
     let sourceSummary: String
     let targetLabel: String
+    let targetKey: String
     let styleLabel: String
     let status: String
     let translation: String
     let backtranslation: String
     let checkMessages: [String]
+    var isFavorite: Bool
 
     init(response: TranslateResponse, sourceText: String, styleLabel: String) {
         self.id = UUID()
@@ -148,10 +150,44 @@ struct HistoryEntry: Codable, Identifiable {
             self.sourceSummary = response.sourceLanguage.label
         }
         self.targetLabel = response.targetLanguage.label
+        self.targetKey = response.targetLanguage.key
         self.styleLabel = styleLabel
         self.status = response.status
         self.translation = response.translation
         self.backtranslation = response.combinedBacktranslation
         self.checkMessages = response.documentChecks.map { $0.message }
+        self.isFavorite = false
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case date
+        case sourceText
+        case sourceSummary
+        case targetLabel
+        case targetKey
+        case styleLabel
+        case status
+        case translation
+        case backtranslation
+        case checkMessages
+        case isFavorite
+    }
+
+    /// 以前のバージョンで保存された履歴（targetKey・isFavorite を持たない）も読み込めるようにする。
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        date = try container.decode(Date.self, forKey: .date)
+        sourceText = try container.decode(String.self, forKey: .sourceText)
+        sourceSummary = try container.decode(String.self, forKey: .sourceSummary)
+        targetLabel = try container.decode(String.self, forKey: .targetLabel)
+        targetKey = try container.decodeIfPresent(String.self, forKey: .targetKey) ?? "cn"
+        styleLabel = try container.decode(String.self, forKey: .styleLabel)
+        status = try container.decode(String.self, forKey: .status)
+        translation = try container.decode(String.self, forKey: .translation)
+        backtranslation = try container.decode(String.self, forKey: .backtranslation)
+        checkMessages = try container.decode([String].self, forKey: .checkMessages)
+        isFavorite = try container.decodeIfPresent(Bool.self, forKey: .isFavorite) ?? false
     }
 }

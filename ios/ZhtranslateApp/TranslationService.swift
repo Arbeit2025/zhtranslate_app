@@ -30,8 +30,33 @@ enum TranslationServiceError: LocalizedError {
     }
 }
 
+struct ServerHealth: Decodable {
+    let ok: Bool
+    let modelLoaded: Bool
+    let busy: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case ok
+        case modelLoaded = "model_loaded"
+        case busy
+    }
+}
+
 struct TranslationService {
     private static let endpoint = URL(string: "https://zhtranslate.onrender.com/api/translate")!
+    private static let healthEndpoint = URL(string: "https://zhtranslate.onrender.com/api/health")!
+
+    /// サーバーの状態確認。起動直後の目覚ましと、モデル読み込み済みかの判定に使う。
+    func fetchHealth() async -> ServerHealth? {
+        var request = URLRequest(url: Self.healthEndpoint, timeoutInterval: 60)
+        request.httpMethod = "GET"
+        guard let (data, response) = try? await URLSession.shared.data(for: request),
+              let http = response as? HTTPURLResponse,
+              http.statusCode == 200 else {
+            return nil
+        }
+        return try? JSONDecoder().decode(ServerHealth.self, from: data)
+    }
 
     func translate(_ body: TranslateRequest) async throws -> TranslateResponse {
         var request = URLRequest(url: Self.endpoint, timeoutInterval: 180)
