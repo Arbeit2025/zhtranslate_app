@@ -154,14 +154,15 @@ struct HistoryDetailView: View {
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
-                HStack(spacing: 20) {
+                HStack(spacing: 28) {
                     Button {
                         UIPasteboard.general.string = entry.translation
                         copied = true
                     } label: {
-                        Label(copied ? "コピーしました" : "訳文をコピー", systemImage: copied ? "checkmark" : "doc.on.doc")
+                        Image(systemName: copied ? "checkmark" : "doc.on.doc")
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(copied ? "コピーしました" : "訳文をコピー")
 
                     Button {
                         if speechPlayer.isSpeaking {
@@ -173,19 +174,18 @@ struct HistoryDetailView: View {
                             )
                         }
                     } label: {
-                        Label(
-                            speechPlayer.isSpeaking ? "停止" : "読み上げ",
-                            systemImage: speechPlayer.isSpeaking ? "stop.circle" : "speaker.wave.2"
-                        )
+                        Image(systemName: speechPlayer.isSpeaking ? "stop.circle" : "speaker.wave.2")
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(speechPlayer.isSpeaking ? "停止" : "読み上げ")
 
                     ShareLink(item: entry.translation) {
-                        Label("共有", systemImage: "square.and.arrow.up")
+                        Image(systemName: "square.and.arrow.up")
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("共有")
                 }
-                .font(.callout)
+                .font(.body)
             } header: {
                 Text("訳文")
             }

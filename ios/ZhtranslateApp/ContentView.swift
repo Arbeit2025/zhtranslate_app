@@ -7,19 +7,22 @@ struct ContentView: View {
         TabView(selection: $appState.selectedTab) {
             TranslateView()
                 .tabItem {
-                    Label("翻訳", systemImage: "character.bubble")
+                    Image(systemName: "bubble.left")
+                        .accessibilityLabel("翻訳")
                 }
                 .tag(0)
 
             HistoryView()
                 .tabItem {
-                    Label("履歴", systemImage: "clock.arrow.circlepath")
+                    Image(systemName: "clock.arrow.circlepath")
+                        .accessibilityLabel("履歴")
                 }
                 .tag(1)
 
             AboutView()
                 .tabItem {
-                    Label("情報", systemImage: "info.circle")
+                    Image(systemName: "info.circle")
+                        .accessibilityLabel("情報")
                 }
                 .tag(2)
         }
