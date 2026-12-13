@@ -120,13 +120,12 @@ struct TranslateView: View {
                 Button {
                     toggleVoiceInput()
                 } label: {
-                    Label(
-                        voiceInput.isRecording ? "停止" : "音声入力",
-                        systemImage: voiceInput.isRecording ? "stop.circle.fill" : "mic"
-                    )
-                    .foregroundStyle(voiceInput.isRecording ? .red : .accentColor)
+                    Image(systemName: voiceInput.isRecording ? "stop.circle.fill" : "mic")
+                        .font(.title3)
+                        .foregroundStyle(voiceInput.isRecording ? .red : .accentColor)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(voiceInput.isRecording ? "停止" : "音声入力")
 
                 Menu {
                     Button {
@@ -140,8 +139,10 @@ struct TranslateView: View {
                         Label("カメラで撮る", systemImage: "camera")
                     }
                 } label: {
-                    Label("画像から", systemImage: "photo.on.rectangle.angled")
+                    Image(systemName: "photo.on.rectangle.angled")
+                        .font(.title3)
                 }
+                .accessibilityLabel("画像から")
 
                 Spacer()
 
