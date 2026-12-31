@@ -349,6 +349,25 @@ struct TranslateView: View {
                     .accessibilityLabel("共有")
                 }
                 .font(.body)
+
+                if let bilingualFileURL = BilingualHTMLExporter.fileURL(
+                    pairs: result.sentences.map { sentence in
+                        BilingualHTMLExporter.Pair(
+                            source: sentence.source,
+                            translation: sentence.translation,
+                            backtranslation: sentence.backtranslation ?? "",
+                            status: sentence.status
+                        )
+                    },
+                    sourceLabel: result.sourceLanguage.label,
+                    targetLabel: result.targetLanguage.label,
+                    status: result.status,
+                    notes: result.documentChecks.map { "\($0.code) \($0.message)" }
+                ) {
+                    ShareLink(item: bilingualFileURL) {
+                        Label("二言語HTMLを保存", systemImage: "doc.richtext")
+                    }
+                }
             } header: {
                 Text("訳文")
             }

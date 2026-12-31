@@ -24,6 +24,7 @@
 		A10000000000000000000015 /* VoiceInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000016 /* VoiceInput.swift */; };
 		A10000000000000000000016 /* ImageTextExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000017 /* ImageTextExtractor.swift */; };
 		A10000000000000000000017 /* OfflineTranslator.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000018 /* OfflineTranslator.swift */; };
+		A10000000000000000000018 /* BilingualHTMLExporter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000019 /* BilingualHTMLExporter.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -45,6 +46,7 @@
 		A20000000000000000000016 /* VoiceInput.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceInput.swift; sourceTree = "<group>"; };
 		A20000000000000000000017 /* ImageTextExtractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageTextExtractor.swift; sourceTree = "<group>"; };
 		A20000000000000000000018 /* OfflineTranslator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfflineTranslator.swift; sourceTree = "<group>"; };
+		A20000000000000000000019 /* BilingualHTMLExporter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BilingualHTMLExporter.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -83,6 +85,7 @@
 				A20000000000000000000016 /* VoiceInput.swift */,
 				A20000000000000000000017 /* ImageTextExtractor.swift */,
 				A20000000000000000000018 /* OfflineTranslator.swift */,
+				A20000000000000000000019 /* BilingualHTMLExporter.swift */,
 				A20000000000000000000009 /* Assets.xcassets */,
 				A20000000000000000000011 /* PrivacyInfo.xcprivacy */,
 				A20000000000000000000012 /* Localizable.xcstrings */,
@@ -185,6 +188,7 @@
 				A10000000000000000000015 /* VoiceInput.swift in Sources */,
 				A10000000000000000000016 /* ImageTextExtractor.swift in Sources */,
 				A10000000000000000000017 /* OfflineTranslator.swift in Sources */,
+				A10000000000000000000018 /* BilingualHTMLExporter.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

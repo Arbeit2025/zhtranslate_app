@@ -186,6 +186,19 @@ struct HistoryDetailView: View {
                     .accessibilityLabel("共有")
                 }
                 .font(.body)
+
+                if let bilingualFileURL = BilingualHTMLExporter.fileURL(
+                    pairs: BilingualHTMLExporter.pairs(for: entry),
+                    sourceLabel: entry.sourceSummary,
+                    targetLabel: entry.targetLabel,
+                    status: entry.status,
+                    notes: entry.checkMessages,
+                    date: entry.date
+                ) {
+                    ShareLink(item: bilingualFileURL) {
+                        Label("二言語HTMLを保存", systemImage: "doc.richtext")
+                    }
+                }
             } header: {
                 Text("訳文")
             }
