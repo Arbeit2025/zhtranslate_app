@@ -78,7 +78,16 @@ struct TranslationService {
 
         if http.statusCode == 200 {
             do {
-                return try JSONDecoder().decode(TranslateResponse.self, from: data)
+                var decoded = try JSONDecoder().decode(TranslateResponse.self, from: data)
+                // Web版の「分析JSON」と同じく、応答そのままを整形して保持する。
+                if let object = try? JSONSerialization.jsonObject(with: data),
+                   let pretty = try? JSONSerialization.data(
+                       withJSONObject: object,
+                       options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+                   ) {
+                    decoded.rawAnalysisJSON = String(data: pretty, encoding: .utf8)
+                }
+                return decoded
             } catch {
                 throw TranslationServiceError.decodingFailed
             }

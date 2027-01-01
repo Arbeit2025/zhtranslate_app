@@ -1,7 +1,7 @@
 import Foundation
 
 /// 原文と訳文を対にした、オフラインで読める単一HTMLファイルを作る。
-/// CSSと表示切替用のJavaScriptを埋め込むため、保存後の表示に通信は不要。
+/// 表示切替はradioとCSSのみで動くため、JavaScriptが動かないプレビューでも切り替えられる。
 enum BilingualHTMLExporter {
     struct Pair {
         let source: String
@@ -163,5 +163,47 @@ enum BilingualHTMLExporter {
             .replacingOccurrences(of: ">", with: "&gt;")
             .replacingOccurrences(of: "\"", with: "&quot;")
             .replacingOccurrences(of: "'", with: "&#39;")
+    }
+}
+
+/// Web版の「分析JSON」と同じ内容のJSONファイルを共有用に書き出す。
+enum AnalysisJSONExporter {
+    static func fileURL(json: String) -> URL? {
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent("chinese-accuracy-analysis.json")
+        do {
+            try json.write(to: url, atomically: true, encoding: .utf8)
+            return url
+        } catch {
+            return nil
+        }
+    }
+
+    /// 履歴詳細用。保存済みの分析JSONがあればそれを、旧履歴では
+    /// 保存されている項目から同じキー名で組み立てる。
+    static func json(for entry: HistoryEntry) -> String {
+        if let stored = entry.analysisJSON, !stored.isEmpty {
+            return stored
+        }
+        let object: [String: Any] = [
+            "status": entry.status,
+            "source_language": ["label": entry.sourceSummary],
+            "target_language": ["key": entry.targetKey, "label": entry.targetLabel],
+            "style": entry.styleLabel,
+            "translation": entry.translation,
+            "document_checks": entry.checkMessages.map { ["message": $0] },
+            "sentences": [[
+                "source": entry.sourceText,
+                "translation": entry.translation,
+                "backtranslation": entry.backtranslation,
+                "status": entry.status,
+            ]],
+        ]
+        guard let data = try? JSONSerialization.data(
+                  withJSONObject: object,
+                  options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+              ),
+              let text = String(data: data, encoding: .utf8) else { return "{}" }
+        return text
     }
 }

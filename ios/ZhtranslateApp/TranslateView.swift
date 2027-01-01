@@ -368,6 +368,12 @@ struct TranslateView: View {
                         Label("二言語HTMLを保存", systemImage: "doc.richtext")
                     }
                 }
+
+                if let analysisFileURL = AnalysisJSONExporter.fileURL(json: result.analysisJSONString) {
+                    ShareLink(item: analysisFileURL) {
+                        Label("分析JSONを保存", systemImage: "curlybraces")
+                    }
+                }
             } header: {
                 Text("訳文")
             }

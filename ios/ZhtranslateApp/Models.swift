@@ -51,20 +51,20 @@ struct TranslateRequest: Encodable {
 
 // MARK: - API レスポンス
 
-struct TranslateResponse: Decodable {
-    struct SourceLanguage: Decodable {
+struct TranslateResponse: Codable {
+    struct SourceLanguage: Codable {
         let code: String?
         let label: String
         let auto: Bool
     }
 
-    struct TargetLanguage: Decodable {
+    struct TargetLanguage: Codable {
         let key: String
         let code: String?
         let label: String
     }
 
-    struct DocumentCheck: Decodable, Identifiable {
+    struct DocumentCheck: Codable, Identifiable {
         let level: String?
         let code: String
         let message: String
@@ -72,12 +72,13 @@ struct TranslateResponse: Decodable {
         var id: String { code + message }
     }
 
-    struct Sentence: Decodable {
+    struct Sentence: Codable {
         let source: String
         let translation: String
         let backtranslation: String?
         let roundtripSimilarity: Double?
         let status: String
+        var checks: [DocumentCheck] = []
 
         enum CodingKeys: String, CodingKey {
             case source
@@ -85,6 +86,7 @@ struct TranslateResponse: Decodable {
             case backtranslation
             case roundtripSimilarity = "roundtrip_similarity"
             case status
+            case checks
         }
     }
 
@@ -97,6 +99,21 @@ struct TranslateResponse: Decodable {
     let translation: String
     let documentChecks: [DocumentCheck]
     let sentences: [Sentence]
+
+    /// サーバー応答そのままの分析JSON（Web版の「分析JSON」と同じ内容）。
+    /// CodingKeysに含めないため、履歴保存時はHistoryEntry側へ移す。
+    var rawAnalysisJSON: String? = nil
+
+    /// 分析JSONとして共有する文字列。生応答があればそれを、なければ
+    /// このモデルを同じキー名で書き出したものを使う（オフライン翻訳用）。
+    var analysisJSONString: String {
+        if let rawAnalysisJSON { return rawAnalysisJSON }
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+        guard let data = try? encoder.encode(self),
+              let text = String(data: data, encoding: .utf8) else { return "{}" }
+        return text
+    }
 
     enum CodingKeys: String, CodingKey {
         case status
@@ -139,6 +156,8 @@ struct HistoryEntry: Codable, Identifiable {
     let backtranslation: String
     let checkMessages: [String]
     var isFavorite: Bool
+    /// 翻訳時の分析JSON。旧バージョンの履歴には無いため任意。
+    var analysisJSON: String? = nil
 
     init(response: TranslateResponse, sourceText: String, styleLabel: String) {
         self.id = UUID()
@@ -157,6 +176,7 @@ struct HistoryEntry: Codable, Identifiable {
         self.backtranslation = response.combinedBacktranslation
         self.checkMessages = response.documentChecks.map { $0.message }
         self.isFavorite = false
+        self.analysisJSON = response.analysisJSONString
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -172,6 +192,7 @@ struct HistoryEntry: Codable, Identifiable {
         case backtranslation
         case checkMessages
         case isFavorite
+        case analysisJSON
     }
 
     /// 以前のバージョンで保存された履歴（targetKey・isFavorite を持たない）も読み込めるようにする。
@@ -189,5 +210,19 @@ struct HistoryEntry: Codable, Identifiable {
         backtranslation = try container.decode(String.self, forKey: .backtranslation)
         checkMessages = try container.decode([String].self, forKey: .checkMessages)
         isFavorite = try container.decodeIfPresent(Bool.self, forKey: .isFavorite) ?? false
+        analysisJSON = try container.decodeIfPresent(String.self, forKey: .analysisJSON)
+    }
+}
+
+extension TranslateResponse.Sentence {
+    /// checksを持たない応答でも読み込めるようにする。
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        source = try container.decode(String.self, forKey: .source)
+        translation = try container.decode(String.self, forKey: .translation)
+        backtranslation = try container.decodeIfPresent(String.self, forKey: .backtranslation)
+        roundtripSimilarity = try container.decodeIfPresent(Double.self, forKey: .roundtripSimilarity)
+        status = try container.decode(String.self, forKey: .status)
+        checks = try container.decodeIfPresent([TranslateResponse.DocumentCheck].self, forKey: .checks) ?? []
     }
 }
